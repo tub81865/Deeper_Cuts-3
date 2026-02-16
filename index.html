@@ -1,0 +1,172 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>City Density Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+  />
+
+  <style>
+    body { margin: 0; font-family: system-ui, Arial, sans-serif; }
+    #map { height: 100vh; }
+    .panel {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      z-index: 999;
+      background: white;
+      padding: 10px 12px;
+      border-radius: 10px;
+      box-shadow: 0 6px 18px rgba(0,0,0,.15);
+    }
+    button { width: 100%; }
+    .small { font-size: 12px; opacity: .75; margin-top: 6px; }
+  </style>
+</head>
+
+<body>
+  <div class="panel">
+    <button id="btn">Map Cities + Density</button>
+    <div class="small">Click, choose miles or km, markers will update.</div>
+  </div>
+  <div id="map"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    // =========================
+    // DATA OBJECTS (outside functions) ✅
+    // coord is [lat, lng] ✅
+    // area is in SQUARE MILES (we convert to km² if needed) ✅
+    // =========================
+    const Philadelphia = {
+      coord: [39.9526, -75.1652],
+      population: 1584200,
+      area: 134.28 // sq miles (approx)
+    };
+
+    const Pittsburgh = {
+      coord: [40.4406, -79.9959],
+      population: 302971,
+      area: 58.35 // sq miles (approx)
+    };
+
+    const Allentown = {
+      coord: [40.6023, -75.4714],
+      population: 125845,
+      area: 18.05 // sq miles (approx)
+    };
+
+    // =========================
+    // MAP SETUP (starter usually does this) ✅
+    // =========================
+    const map = L.map("map").setView([40.0, -77.5], 7);
+
+    // Basemap (no token needed)
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: "© OpenStreetMap"
+    }).addTo(map);
+
+    // We'll store created markers so we can clear/rebuild when button is clicked
+    let currentMarkers = [];
+
+    // =========================
+    // BUTTON behavior + do/while prompt ✅
+    // =========================
+    document.getElementById("btn").addEventListener("click", () => {
+      let units;
+
+      // do/while to force valid input ✅
+      do {
+        units = prompt("Choose units for density: type 'miles' or 'km'").trim().toLowerCase();
+      } while (units !== "miles" && units !== "km");
+
+      mapCities(units);
+    });
+
+    // =========================
+    // FUNCTION #1: calcPopDensity ✅
+    // Uses if/else for miles vs km ✅
+    // =========================
+    function calcPopDensity(pop, areaSqMiles, units) {
+      const SQMI_TO_SQKM = 2.58999;
+
+      if (units === "miles") {
+        // people per square mile
+        return pop / areaSqMiles;
+      } else {
+        // units === "km" → convert area to km² then compute density
+        const areaSqKm = areaSqMiles * SQMI_TO_SQKM;
+        return pop / areaSqKm;
+      }
+    }
+
+    // =========================
+    // FUNCTION #2: mapCities ✅
+    // Creates 3 density variables (callers) ✅
+    // Creates markers + popups ✅
+    // =========================
+    function mapCities(units) {
+      // Clear old markers so repeated clicks don't stack markers
+      currentMarkers.forEach(m => map.removeLayer(m));
+      currentMarkers = [];
+
+      // 3 callers → 3 density vars ✅
+      const phillyDensity = calcPopDensity(Philadelphia.population, Philadelphia.area, units);
+      const pittDensity   = calcPopDensity(Pittsburgh.population, Pittsburgh.area, units);
+      const allenDensity  = calcPopDensity(Allentown.population, Allentown.area, units);
+
+      // Popup text + markers ✅
+      const phillyPopup =
+        "<b>Philadelphia</b><br>" +
+        "<b>Density</b>: " + phillyDensity.toLocaleString(undefined, { maximumFractionDigits: 0 }) +
+        " people per sq " + units;
+
+      const phillyMarker = L.marker(Philadelphia.coord)
+        .addTo(map)
+        .bindPopup(phillyPopup);
+
+      const pittPopup =
+        "<b>Pittsburgh</b><br>" +
+        "<b>Density</b>: " + pittDensity.toLocaleString(undefined, { maximumFractionDigits: 0 }) +
+        " people per sq " + units;
+
+      const pittMarker = L.marker(Pittsburgh.coord)
+        .addTo(map)
+        .bindPopup(pittPopup);
+
+      const allenPopup =
+        "<b>Allentown</b><br>" +
+        "<b>Density</b>: " + allenDensity.toLocaleString(undefined, { maximumFractionDigits: 0 }) +
+        " people per sq " + units;
+
+      const allenMarker = L.marker(Allentown.coord)
+        .addTo(map)
+        .bindPopup(allenPopup);
+
+      currentMarkers.push(phillyMarker, pittMarker, allenMarker);
+
+      // Zoom so all 3 markers fit
+      const group = L.featureGroup(currentMarkers);
+      map.fitBounds(group.getBounds().pad(0.2));
+    }
+
+    // =========================
+    // OPTIONAL: 3 commented lines with Leaflet doc refs (if your prof wants it again)
+    // =========================
+    // L.control.scale().addTo(map);
+    // Leaflet docs: https://leafletjs.com/reference.html#control-scale
+
+    // map.doubleClickZoom.disable();
+    // Leaflet docs: https://leafletjs.com/reference.html#map-doubleclickzoom
+
+    // map.setMinZoom(6);
+    // Leaflet docs: https://leafletjs.com/reference.html#map-setminzoom
+  </script>
+</body>
+</html>
